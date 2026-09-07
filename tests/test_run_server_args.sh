@@ -135,6 +135,10 @@ while [ "$#" -gt 0 ]; do
             cpent="$2"
             shift 2
             ;;
+        -ctv)
+            ctv="$2"
+            shift 2
+            ;;
         *) shift ;;
     esac
 done
@@ -155,6 +159,7 @@ printf 'spec_type_count=%s\n' "$spec_type_count"
 printf 'adaptive_count=%s\n' "$adaptive_count"
 printf 'cms_count=%s\n' "$cms_count"
 printf 'cpent_count=%s\n' "$cpent_count"
+printf 'ctv=%s\n' "$ctv"
 EOF
 chmod +x "$TMP_DIR/llama-server"
 
@@ -186,6 +191,7 @@ ctxcp_re='ctxcp=[1-9][0-9]* count=1'
 [[ "$output" =~ $ctxcp_re ]]
 [[ "$output" == *"no_cache_prompt_count=0"* ]]
 [[ "$output" == *"cache_prompt_count=1"* ]]
+[[ "$output" == *"ctv=q8_0"* ]]
 
 agent_output="$({
     SKIP_ROCM_CHECK=1 \
@@ -200,6 +206,8 @@ agent_output="$({
 [[ "$agent_output" == *"temperature=0.0 count=1"* ]]
 [[ "$agent_output" == *"strict_count=1"* ]]
 [[ "$agent_output" == *"ctxcp=0 count=1"* ]]
+[[ "$agent_output" == *"ctv=q8_0"* ]]
+[[ "$agent_output" == *"MTP requested on Vulkan0"* ]]
 
 safe_output="$({
     SKIP_ROCM_CHECK=1 \

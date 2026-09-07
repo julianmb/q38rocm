@@ -51,7 +51,8 @@ case "${PROFILE}" in
         MTP="${MTP:-1}"
         STRICT_MTP="${STRICT_MTP:-0}"
         KV_K="${KV_K:-q8_0}"
-        KV_V="${KV_V:-turbo4}"
+        # v1.7.0 removed the turbo4 KV type; q8_0 is the validated default.
+        KV_V="${KV_V:-q8_0}"
         REASONING="${REASONING:-auto}"
         BATCH_SIZE="${BATCH_SIZE:-2048}"
         UBATCH_SIZE="${UBATCH_SIZE:-1024}"
@@ -63,7 +64,8 @@ case "${PROFILE}" in
         MTP="${MTP:-1}"
         STRICT_MTP="${STRICT_MTP:-1}"
         KV_K="${KV_K:-q8_0}"
-        KV_V="${KV_V:-turbo4}"
+        # v1.7.0 removed the turbo4 KV type; q8_0 is the validated default.
+        KV_V="${KV_V:-q8_0}"
         REASONING="${REASONING:-off}"
         BATCH_SIZE="${BATCH_SIZE:-2048}"
         UBATCH_SIZE="${UBATCH_SIZE:-1024}"
@@ -262,6 +264,14 @@ if [ "$DEVICE" == "auto" ]; then
         DEVICE="CPU"
         echo "⚠️  [WARN] No GPU backend found. Running on CPU."
     fi
+fi
+
+# MTP does not engage on Vulkan0 in this engine family (measured ~0% draft
+# acceptance vs 60% on ROCm0 — see ROCmFPX/ROCmFPX#23). Warn loudly instead
+# of silently serving unassisted decode; --device ROCm0 restores MTP.
+if [ "${MTP:-0}" = "1" ] && [ "${DEVICE}" = "Vulkan0" ]; then
+    echo "⚠️  [WARN] MTP requested on Vulkan0, where it measures ~0% acceptance (ROCmFPX#23)." >&2
+    echo "   Expect unassisted decode speed. Use --device ROCm0 for working MTP." >&2
 fi
 
 # 5. Build Command Line

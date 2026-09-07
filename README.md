@@ -17,7 +17,7 @@ High-performance, memory-optimized deployment of **Qwen 3.8 27B** custom-enginee
 
 By combining **ROCmFP4 block quantization (4.26 bpw)**, **MTP (Multi-Token Prediction) Speculative Decoding**, **Asymmetric TurboQuant KV Cache**, and the **RADV Wave64 Cooperative Matrix** engine, this package delivers **30.56 – 36.04 tokens/second** generation throughput on a single 128 GB unified memory APU — breaking past the traditional 27B memory-bandwidth ceiling.
 
-> ⚠️ **Engine Requirement:** `ROCmFP4` is a custom ROCmFPX quantization layout designed for RDNA 3.5 / gfx1151 cooperative matrix hardware. It **requires** the ROCmFPX-enabled `llama.cpp` engine fork (pinned commit: `0fc9568e07ccc8553010864cb8db1957e629cbfa`). Upstream stock `llama.cpp` or stock Ollama will fail to load ROCmFP4 GGUFs without this backend. See [Building the Engine](#-building-the-engine) below.
+> ⚠️ **Engine Requirement:** `ROCmFP4` is a custom ROCmFPX quantization layout designed for RDNA 3.5 / gfx1151 cooperative matrix hardware. It **requires** the ROCmFPX-enabled `llama.cpp` engine fork (pinned commit: `75e67a92b`, v1.7.0, build 11474). Upstream stock `llama.cpp` or stock Ollama will fail to load ROCmFP4 GGUFs without this backend. See [Building the Engine](#-building-the-engine) below.
 
 ---
 
@@ -113,7 +113,7 @@ This repository (`julianmb/q38rocm`) builds on top of the open-source **[charlie
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Engine Core:** Our build scripts (`./build_engine.sh`) fetch the tested ROCmFPX revision `75e67a92b2d230849aec2d6c1f7b1d1fd624e0e0` (v1.7.0, ROCm 10.0, native DFlash2 + strict-qwen) or download pre-compiled Strix Halo binaries from our release assets.
+- **Engine Core:** Our build scripts (`./build_engine.sh`) fetch the tested ROCmFPX revision `75e67a92b2` (v1.7.0, build 11474, ROCm 10.0, native DFlash2 + strict-qwen) or download pre-compiled Strix Halo binaries from our release assets.
 - **Upstream Contributions:** Benchmark evidence, bug fixes, and calibration profiles are continuously contributed back to upstream ROCmFPX and the wider Strix Halo community.
 
 ---
@@ -282,8 +282,10 @@ See [`docs/NPU_INTEGRATION.md`](docs/NPU_INTEGRATION.md) for the complete setup,
 
 ## ⚙️ Backend Crossover Rule
 
-- **ROCm0 (HIP):** Lowest TTFT and highest prefill throughput (`pp512` @ 398.66 t/s, TTFT 324 ms).
-- **Vulkan0 (Mesa RADV):** Highest decode and MTP speculative throughput (**34.8 – 36.0 t/s** via `KHR_coopmat` Wave64 vs 18.5 t/s on ROCm).
+- **ROCm0 (HIP):** Lowest TTFT and highest prefill throughput (`pp512` @ 398.66 t/s, TTFT 324 ms). Currently also the only backend where MTP engages (60% acceptance) — use it for all MTP profiles.
+- **Vulkan0 (Mesa RADV):** Highest unassisted decode via `KHR_coopmat` Wave64.
+
+> ⚠️ **v1.7.0 caveat:** MTP measures ~0% draft acceptance on Vulkan0 (filed as [ROCmFPX#23](https://github.com/ROCmFPX/ROCmFPX/issues/23)) — the historic 34.8–36 t/s MTP numbers above do not reproduce there on this build. `run_server.sh` warns when MTP is requested on Vulkan0; pass `--device ROCm0` for working speculation until fixed.
 
 ---
 
@@ -359,7 +361,7 @@ Choose one explicit runtime profile:
 
 | Profile | Context | MTP | Prompt Checkpoints | Intended Workload |
 |---|---:|---|---|---|
-| `speed` | 128K | K=4, non-strict | RAM-aware (TurboQuant KV) | Interactive generation and maximum decode throughput (greedy default) |
+| `speed` | 128K | K=4, non-strict | RAM-aware (q8_0 KV) | Interactive generation and maximum decode throughput (greedy default) |
 | `agent` | 64K | K=4, strict | Disabled | Pi and other long-running tool agents |
 | `cache` | 128K | Opt-in (`--mtp`) | RAM-aware (q8_0 KV) | Repeated long documents and stable shared prefixes |
 | `safe` | 64K | Disabled | Disabled | Diagnosis and conservative agent execution |
@@ -549,7 +551,7 @@ Qwen 3.8 defaults to high reasoning depth. If an open-ended query produces thous
 ---
 
 ## 🔒 Limitations & Safety
-- **Custom Backend:** Requires the [ROCmFPX toolchain](https://github.com/julianmb/q38rocm) build `0fc9568 (244)`.
+- **Custom Backend:** Requires the [ROCmFPX toolchain](https://github.com/julianmb/q38rocm) build `75e67a9` (11474, v1.7.0).
 - **Hardware Target:** Optimized specifically for AMD Strix Halo (RDNA 3.5 / gfx1151).
 - **Base Alignment:** Inherits base safety characteristics and knowledge capabilities of Qwen 3.8 27B.
 

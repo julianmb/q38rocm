@@ -5,6 +5,17 @@ Dedicated single-model deployment package for **Qwen 3.8 27B ROCmFP4_FAST**
 on AMD Strix Halo: github.com/julianmb/q38rocm. Public product repo —
 halofpx is the multi-model generalization of this one.
 
+## Scope split (decision 2026-09-06 — keep separate, do not merge)
+- **q38rocm = Q38-only product + measurement lab.** Profiles, quickstart,
+  canonical Q38 benchmarks, Q38-only validation (MTP+cache, structured
+  DFlash2, PPL harness). Optimize for this model only.
+- **halofpx = multi-model fleet.** No Q38-specific logic flows there except
+  finite, explicitly-listed handoffs.
+- **Port rule (anti-divergence):** generic engine-compat fixes (flag renames,
+  backend caveats, pin discipline) land in BOTH repos in the same release
+  cycle. Model-specific work stays where it belongs. q38rocm's test suite
+  is the reference implementation for shared launcher behavior.
+
 ## Verify before pushing
 ```bash
 bash -n setup_env.sh run_server.sh quickstart.sh build_engine.sh
